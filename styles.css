@@ -250,3 +250,73 @@ body:has(dialog[open]) { overflow: hidden }
   *,*::before,*::after { animation: none !important; transition: none !important }
   article:hover img,.pill:hover { transform: none }
 }
+
+/* 冰封开场。文字独立于画布，键盘和读屏也可直接操作。 */
+html:has(#ice[open]) { overflow: hidden; overscroll-behavior: none }
+#ice {
+  position: fixed; inset: 0; margin: 0; padding: 0;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  background: transparent; color: #effcff;
+  border: none; border-radius: 0; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#ice::backdrop { background: transparent; backdrop-filter: none }
+#ice canvas { z-index: 0 }
+#ice button { text-shadow: 0 1px 6px #00183b }
+#ice-skip {
+  position: absolute; top: max(24px, env(safe-area-inset-top)); right: 3vw;
+  display: flex; align-items: center; gap: 6px; padding: 9px 16px;
+  font-size: 13px; letter-spacing: .12em;
+  background: #02172f8c; border: 1px solid #d6f4ff66; border-radius: 26px;
+}
+#ice-skip:hover { background: #0d3466de }
+.ice-copy {
+  position: absolute; inset: 62% 0 auto; text-align: center;
+  display: grid; justify-items: center;
+  text-shadow: 0 0 10px #061632, 0 0 30px #569effb3;
+}
+#ice-name { display: flex; align-items: center; gap: .5em; font: 400 clamp(46px,8vmin,96px)/1 var(--serif); letter-spacing: -.045em }
+#ice-name::before,#ice-name::after {
+  content: ""; height: 1px; width: 1.3em;
+  background: linear-gradient(90deg,transparent,#b5eaff);
+}
+#ice-name::after { transform: rotate(180deg) }
+#ice-name:focus { outline: none }
+#ice-hint {
+  margin-top: clamp(10px,2vmin,24px);
+  display: flex; align-items: center; gap: .7em; padding: 10px;
+  font-size: clamp(14px,1.85vmin,19px); letter-spacing: .2em;
+}
+#ice-hint span:last-child { color: #b5eaff }
+#ice-hint span:last-child::before { content: "·"; margin-right: .7em }
+#ice-hint svg { height: 1.6em; color: #bcf2ff }
+#ice-hint .wheel path { animation: drift 1.5s infinite }
+#ice-hint svg.swipe { animation: rise 1.5s infinite }
+@keyframes rise { 50% { transform: translateY(-5px) } }
+#ice-hint .swipe { display: none }
+#ice progress {
+  width: min(200px,44vw); height: 2px; margin-top: 1.6vh;
+  appearance: none; border: 0; background: #bfe8ff44; color: #e0ffff;
+  box-shadow: 0 0 12px #69c5ff66;
+}
+#ice progress::-webkit-progress-bar { background: transparent }
+#ice progress::-webkit-progress-value { background: #eaffff; box-shadow: 0 0 9px #63efff }
+#ice progress::-moz-progress-bar { background: #eaffff; box-shadow: 0 0 9px #63efff }
+#ice.breaking .ice-copy,#ice.breaking #ice-skip { opacity: 0; transition: opacity .24s }
+@media (hover: none), (pointer: coarse) {
+  #ice-hint .swipe { display: block }
+  #ice-hint .wheel { display: none }
+}
+@media (max-height: 480px) {
+  #ice-name { font-size: 36px }
+  #ice-hint { margin-top: 0 }
+}
+@media (max-width: 480px) {
+  #ice-skip { right: 5vw; font-size: 12px }
+  .ice-copy { top: 59% }
+}
+/* 原生光标的热点在雪花正中心，保留系统指针作为失败兜底。 */
+@media (any-pointer: fine) {
+  html,body,dialog,dialog::backdrop { cursor: url("./assets/cursor.svg") 16 16, auto }
+  button,a,.round:disabled { cursor: url("./assets/cursor.svg") 16 16, pointer }
+}

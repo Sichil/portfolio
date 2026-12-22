@@ -84,7 +84,7 @@ for (const item of projects) {
   reduced.addEventListener("change", resetCard);
 }
 
-const about = $("dialog");
+const about = $("#about");
 $("#about-open").addEventListener("click", () => about.showModal());
 about.querySelector("a").addEventListener("click", () => about.close());
 about.addEventListener("click", event => {
@@ -96,7 +96,7 @@ about.addEventListener("click", event => {
 
 // 首屏飘雪限制在 30 帧。页面隐藏、主图移出视口和减少动态效果时停绘。
 const snow = $("#snow");
-const canvas = $("canvas");
+const canvas = $(".hero canvas");
 const ctx = canvas.getContext("2d");
 let width, height, flakes, frame, lastTime;
 let inView = false;
@@ -146,7 +146,7 @@ function syncSnow() {
   snow.setAttribute("aria-pressed", String(enabled));
   snow.title = reduced.matches ? "已跟随系统减少动态效果" : enabled ? "关闭飘雪" : "开启飘雪";
   ctx.clearRect(0, 0, width, height);
-  if (enabled && inView && !document.hidden) {
+  if (enabled && inView && !document.hidden && !$("#ice").open) {
     lastTime = performance.now() - 33;
     frame = requestAnimationFrame(draw);
   }
@@ -164,6 +164,7 @@ snow.addEventListener("click", () => {
 });
 reduced.addEventListener("change", syncSnow);
 document.addEventListener("visibilitychange", syncSnow);
+$("#ice").addEventListener("close", syncSnow);
 
 // 点击后才创建音频上下文。用缓慢起落的正弦波叠出轻柔的钟声。
 const music = $("#music");
