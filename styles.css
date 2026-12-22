@@ -320,3 +320,32 @@ html:has(#ice[open]) { overflow: hidden; overscroll-behavior: none }
   html,body,dialog,dialog::backdrop { cursor: url("./assets/cursor.svg") 16 16, auto }
   button,a,.round:disabled { cursor: url("./assets/cursor.svg") 16 16, pointer }
 }
+
+/* 特效层只负责显示，不参与点击、文本选择或滚动。 */
+.cursor-fx {
+  position: fixed; inset: 0; z-index: 10;
+  pointer-events: none; user-select: none; overflow: hidden;
+}
+.cursor-fx > span {
+  position: absolute; transform-origin: center;
+  color: #dcfaff; filter: drop-shadow(0 0 3px #48bfff);
+}
+.cursor-fx .glint::before,.cursor-fx .chip::before {
+  content: ""; display: block; width: 100%; height: 100%;
+}
+.cursor-fx .glint::before {
+  background: radial-gradient(#fff 15%,#b6eeff 48%,#75bdff);
+  clip-path: polygon(50% 0,59% 39%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 39%);
+}
+.cursor-fx .chip::before {
+  background: conic-gradient(from 0deg,#f5ffff,#78cfff 24%,#248aff 25%,#99eaff 50%,#fff 51%,#5baeff 76%,#c7ffff);
+  clip-path: polygon(50% 0,82% 44%,50% 100%,18% 56%);
+}
+.cursor-fx .flake { background: url("./assets/cursor.svg") center / contain no-repeat }
+.cursor-fx .token {
+  white-space: nowrap; font: 600 13px/1 Consolas, "Courier New", monospace;
+  text-shadow: 0 1px 3px #001531, 0 0 3px #002143;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor-fx { display: none }
+}

@@ -211,3 +211,117 @@ music.addEventListener("click", async () => {
   }
 });
 window.addEventListener("pagehide", stopMusic);
+
+// 光标星尘。交给浏览器合成位移和透明度，静止后不再有常驻动画循环。
+(() => {
+  if (!Element.prototype.animate) return;
+  const layer = document.createElement("div");
+  layer.className = "cursor-fx";
+  layer.setAttribute("aria-hidden", "true");
+  const words = ["const", "</>", "git", "=>", "async", "{ }", "fn()", "++", "let", "0xFF"];
+  const pick = (min, max) => min + Math.random() * (max - min);
+  let last, lastBurst = -Infinity, sequence = 0;
+
+  function clear() {
+    last = null;
+    layer.replaceChildren();
+  }
+
+  // 原生 dialog 位于浏览器顶层，开关弹窗时将特效层随之移入或移出。
+  function attach() {
+    clear();
+    (document.querySelector("dialog[open]") || document.body).append(layer);
+  }
+  const observer = new MutationObserver(attach);
+  document.querySelectorAll("dialog").forEach(dialog => {
+    observer.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  });
+  attach();
+  reduced.addEventListener("change", clear);
+  document.addEventListener("visibilitychange", clear);
+  window.addEventListener("pagehide", clear);
+
+  function emit(kind, x, y, size, duration, frames, word = "") {
+    const bit = document.createElement("span");
+    bit.className = kind;
+    bit.textContent = word;
+    bit.style.left = x + "px";
+    bit.style.top = y + "px";
+    if (size) bit.style.width = bit.style.height = size + "px";
+    layer.append(bit);
+    const animation = bit.animate(frames.map(([offset, dx, dy, angle, scale, opacity]) => ({
+      offset, opacity,
+      transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(${angle}deg) scale(${scale})`
+    })), { duration, easing: "linear" });
+    animation.onfinish = () => bit.remove();
+  }
+
+  // 同时按时间和距离采样，避免高刷新率鼠标或慢速移动留下密集亮斑。
+  document.addEventListener("pointermove", event => {
+    if (reduced.matches || event.pointerType !== "mouse" || event.buttons) return;
+    const { clientX: x, clientY: y, timeStamp: time } = event;
+    const prev = last;
+    if (!prev || time - prev.time > 180) {
+      last = { x, y, time };
+      return;
+    }
+    const distance = Math.hypot(x - prev.x, y - prev.y);
+    if (time - prev.time < 40 || distance < 12) return;
+    last = { x, y, time };
+    if (distance > 250) return;
+    const gem = sequence++ % 3 === 1;
+    const size = gem ? pick(7, 11) : pick(5, 12);
+    const angle = pick(-26, 26);
+    const drift = pick(-9, 9);
+    emit(gem ? "chip" : "glint", prev.x + pick(-4, 4), prev.y + pick(-4, 4),
+      size, pick(580, 840), [
+        [0, 0, 0, angle, .35, 0],
+        [.12, 0, 0, angle + 8, 1, .95],
+        [.48, drift * .6, 4, angle + 27, .74, .65],
+        [1, drift, 18, angle + 58, .12, 0]
+      ]);
+  }, { passive: true });
+
+  // 使用 click 区分点击与滑动。触屏只发一枚代码词，快速连点也限制总量。
+  document.addEventListener("click", event => {
+    if (reduced.matches || !event.detail || event.button !== 0 ||
+        event.timeStamp - lastBurst < 210 || layer.querySelectorAll(".token").length >= 3) return;
+    lastBurst = event.timeStamp;
+    const { clientX: x, clientY: y } = event;
+    // 等表单的默认动作（如关闭弹窗）完成后，再在当前可见层播放。
+    requestAnimationFrame(() => {
+      if (!reduced.matches && !document.hidden) burst(x, y, event.pointerType === "touch");
+    });
+  });
+
+  function burst(x, y, touch) {
+    const index = Math.floor(Math.random() * words.length);
+    const down = y < 90 ? 1 : -1;
+    const side = x < 95 ? 1 : x > innerWidth - 95 ? -1 : 0;
+    for (let i = 0; i < (touch ? 1 : 2); i++) {
+      const dir = i ? 1 : -1;
+      const dx = (side || dir) * (side && i ? 26 : pick(48, 68));
+      const dy = down * (i ? 76 : 46);
+      emit("token", x, y, 0, pick(850, 1050), [
+        [0, 0, 0, 0, .45, 0],
+        [.17, dx * .63, dy * .72, dir * 7, 1.04, 1],
+        [.42, dx * .92, dy, dir * 10, 1, .97],
+        [1, dx * 1.12, dy + 16, dir * 14, .82, 0]
+      ], words[(index + i) % words.length]);
+    }
+    const count = touch ? 4 : 6;
+    for (let i = 0; i < count; i++) {
+      const a = i * Math.PI * 2 / count + pick(-.18, .18);
+      const speed = pick(34, 65);
+      const dx = Math.cos(a) * speed, dy = Math.sin(a) * speed;
+      const spin = pick(-110, 110);
+      emit(i % 2 ? "flake" : "glint", x, y, i % 2 ? pick(13, 18) : pick(6, 10),
+        pick(660, 980), [
+          [0, 0, 0, 0, .25, 0],
+          [.15, dx * .55, dy * .55, spin * .2, 1, 1],
+          [.43, dx * .9, dy * .9 + 4, spin * .6, .92, .88],
+          [1, dx * 1.1, dy + 27, spin, .35, 0]
+        ]);
+    }
+  }
+})();
