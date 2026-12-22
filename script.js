@@ -4,6 +4,13 @@
 const projects = [
   {
     name: "个人博客",
+    summary: "走进 3D 小屋，翻看我的日常。",
+    category: "互动空间",
+    story: "从花园小径走到门前，看看红信箱里有什么。点一下月亮，还能看见入夜后的小屋。",
+    action: "走进小屋",
+    preview: "./assets/blog-preview.webp",
+    scene: "博客前院实景，花园小径通往红瓦小屋",
+    star: "小屋",
     url: "https://sichil.dpdns.org/",
     cover: "./assets/blog.webp",
     alt: "黄昏的 Sichil 小屋，红瓦和圆窗下，花园里立着一只红信箱",
@@ -11,6 +18,13 @@ const projects = [
   },
   {
     name: "雪夜小站",
+    summary: "伴着落雪，读几篇编程随笔。",
+    category: "个人随笔",
+    story: "喜欢安静的话，就在这里停一会儿。从第一篇文章读起，看看我怎么搭建小站，又为什么偏爱这样的排版。",
+    action: "去读文章",
+    preview: "./assets/station-preview.webp",
+    scene: "小站深色首页与最近发布的文章",
+    star: "小站",
     url: "https://sichil.github.io/",
     cover: "./assets/station.webp",
     alt: "窗外雪落无声，桌灯照着摊开的笔记本和钢笔",
@@ -18,6 +32,13 @@ const projects = [
   },
   {
     name: "弹弹堂对战",
+    summary: "读风向，调角度，一炮越过障碍。",
+    category: "回合制弹射",
+    story: "先选角色和地图，再和电脑来一场对决。留意每回合的风向，试试看能不能让炮弹越过障碍，落在对手脚边。",
+    action: "开始对战",
+    preview: "./assets/battle-preview.webp",
+    scene: "几何空间地图上，一发炮弹飞向中央圆环",
+    star: "对战",
     url: "https://sichil.github.io/bollbolltang/",
     cover: "./assets/battle.webp",
     alt: "蓝发与紫发的两位对手在发光的几何平台上展开弹射对决",
@@ -25,6 +46,13 @@ const projects = [
   },
   {
     name: "异世界恋爱模拟器",
+    summary: "在暮钟镇，选择与谁共度一生。",
+    category: "互动叙事",
+    story: "从第一声啼哭到最后一响暮钟，你会和谁共度一生？再来一次，你也许会遇见另一个人，走上一条全新的路。",
+    action: "前往暮钟镇",
+    preview: "./assets/love-preview.webp",
+    scene: "暮钟镇游戏首页，红日下牵手的两人和钟楼",
+    star: "暮钟镇",
     url: "https://sichil.dpdns.org/game/lrs/",
     cover: "./assets/love.webp",
     alt: "暮钟镇红日下，两人牵手站在钟楼前",
@@ -53,7 +81,8 @@ const reveal = new IntersectionObserver(entries => {
   }
 });
 
-for (const item of projects) {
+const atlas = $("#atlas");
+for (const [index, item] of projects.entries()) {
   const card = $("#project").content.firstElementChild.cloneNode(true);
   const image = card.querySelector("img");
   const link = card.querySelector("a");
@@ -62,6 +91,11 @@ for (const item of projects) {
   image.src = item.cover;
   card.style.setProperty("--glow", item.glow);
   card.querySelector("h3").textContent = item.name;
+  card.querySelector(".details p").textContent = item.summary || "";
+  const preview = card.querySelector(".preview");
+  preview.hidden = !atlas.showModal;
+  preview.setAttribute("aria-label", "预览" + item.name);
+  preview.addEventListener("click", () => openAtlas(index));
   link.href = item.url;
   link.setAttribute("aria-label", "访问" + item.name + "（新窗口）");
   $(".projects").append(card);
@@ -84,14 +118,129 @@ for (const item of projects) {
   reduced.addEventListener("change", resetCard);
 }
 
+// 星图沿用唯一的作品数组。增删作品后，星点、连线和页码一起更新。
+let current = 0;
+const map = $(".constellation");
+const points = [];
+const stars = projects.map((item, i) => {
+  const x = projects.length === 1 ? 50 : 10 + i * 80 / (projects.length - 1);
+  const y = [56, 18, 63, 29][i % 4];
+  points.push(x + "," + y);
+  const button = document.createElement("button");
+  button.style.left = x + "%";
+  button.style.top = y + "%";
+  button.style.setProperty("--starlight", item.glow || "#a6e2ff");
+  button.setAttribute("aria-label", item.name);
+  button.append($("#works .heading svg").cloneNode(true), item.star || item.name);
+  button.addEventListener("click", () => showProject(i));
+  map.append(button);
+  return button;
+});
+$(".orbit polyline").setAttribute("points", points.join(" "));
+
+// 沿连接线掠过一颗流星。跨站时依次经过中途的星点。
+const guide = document.createElement("i");
+guide.setAttribute("aria-hidden", "true");
+map.append(guide);
+function traceStars(from, to) {
+  guide.getAnimations().forEach(animation => animation.cancel());
+  if (reduced.matches || !atlas.open || from === to) return;
+  const path = [];
+  const direction = Math.sign(to - from);
+  for (let i = from; i !== to + direction; i += direction) {
+    const { left, top } = stars[i].style;
+    path.push({ left, top, opacity: i === to ? .5 : 1 });
+  }
+  guide.animate(path, { duration: 250 + path.length * 55, easing: "ease-in-out" });
+}
+
+function showProject(index) {
+  const next = (index + projects.length) % projects.length;
+  if (atlas.open && current === next) return;
+  if (guide.animate) traceStars(current, next);
+  current = next;
+  const item = projects[current];
+  stars.forEach((button, i) => button.setAttribute("aria-pressed", String(i === current)));
+  atlas.style.setProperty("--tint", item.glow || "#a6e2ff");
+  $(".chapter").textContent = item.category || "精选作品";
+  $(".story h3").textContent = item.name;
+  $(".story p").textContent = item.story || item.summary || "";
+  $(".story a").href = item.url;
+  $(".story a span").textContent = item.action || "访问作品";
+  $(".switcher span").textContent = [current + 1, projects.length]
+    .map(n => String(n).padStart(2, "0")).join("  /  ");
+
+  // 快速切换时只显示最后选中的截图。截图失败则沿用原插画。
+  const frame = $(".snapshot");
+  frame.replaceChildren();
+  const image = new Image();
+  image.width = 1200;
+  image.height = 750;
+  image.alt = item.scene || item.alt;
+  image.draggable = false;
+  image.onload = () => {
+    if (projects[current] === item && atlas.open) frame.replaceChildren(image);
+  };
+  image.onerror = () => {
+    image.onerror = null;
+    image.alt = item.alt;
+    image.src = item.cover;
+  };
+  image.src = item.preview || item.cover;
+}
+
+function openAtlas(index) {
+  showProject(index);
+  atlas.showModal();
+  atlas.scrollTop = 0;
+}
+$("#map-open").hidden = !atlas.showModal || !projects.length;
+$("#map-open").addEventListener("click", () => openAtlas(current));
+$(".previous").addEventListener("click", () => showProject(current - 1));
+$(".next").addEventListener("click", () => showProject(current + 1));
+atlas.addEventListener("keydown", event => {
+  if (event.altKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  showProject(current + (event.key === "ArrowLeft" ? -1 : 1));
+  if (map.contains(document.activeElement)) stars[current].focus();
+});
+let startTouch;
+atlas.addEventListener("touchstart", event => {
+  startTouch = event.touches.length === 1 ? event.touches[0] : null;
+}, { passive: true });
+atlas.addEventListener("touchend", event => {
+  if (!startTouch) return;
+  const dx = event.changedTouches[0].clientX - startTouch.clientX;
+  const dy = event.changedTouches[0].clientY - startTouch.clientY;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > 1.6 * Math.abs(dy)) showProject(current - Math.sign(dx));
+  startTouch = null;
+});
+
+// 月亮也是入口。按原图中月心坐标与 object-fit 的实际裁切量定位。
+const landscape = $(".landscape");
+const moon = $("#moon");
+function positionMoon() {
+  const w = landscape.clientWidth, h = landscape.clientHeight;
+  if (!w || !h || !landscape.naturalWidth || !projects.length || !atlas.showModal) return;
+  const scale = Math.max(w / landscape.naturalWidth, h / landscape.naturalHeight);
+  const pos = parseFloat(getComputedStyle(landscape).objectPosition) / 100;
+  moon.style.left = 1450 * scale + (w - landscape.naturalWidth * scale) * pos + "px";
+  moon.style.top = 216 * scale + (h - landscape.naturalHeight * scale) / 2 + "px";
+  moon.style.width = 208 * scale + "px";
+  moon.hidden = false;
+}
+new ResizeObserver(positionMoon).observe(landscape);
+landscape.addEventListener("load", positionMoon);
+moon.addEventListener("click", () => openAtlas(current));
+
 const about = $("#about");
 $("#about-open").addEventListener("click", () => about.showModal());
 about.querySelector("a").addEventListener("click", () => about.close());
-about.addEventListener("click", event => {
-  if (event.target !== about) return;
-  const { left, top, right, bottom } = about.getBoundingClientRect();
+for (const dialog of [about, atlas]) dialog.addEventListener("click", event => {
+  if (event.target !== dialog) return;
+  const { left, top, right, bottom } = dialog.getBoundingClientRect();
   if (event.clientX < left || event.clientX > right ||
-      event.clientY < top || event.clientY > bottom) about.close();
+      event.clientY < top || event.clientY > bottom) dialog.close();
 });
 
 // 首屏飘雪限制在 30 帧。页面隐藏、主图移出视口和减少动态效果时停绘。
@@ -146,7 +295,7 @@ function syncSnow() {
   snow.setAttribute("aria-pressed", String(enabled));
   snow.title = reduced.matches ? "已跟随系统减少动态效果" : enabled ? "关闭飘雪" : "开启飘雪";
   ctx.clearRect(0, 0, width, height);
-  if (enabled && inView && !document.hidden && !$("#ice").open) {
+  if (enabled && inView && !document.hidden && !$("dialog[open]")) {
     lastTime = performance.now() - 33;
     frame = requestAnimationFrame(draw);
   }
@@ -164,7 +313,10 @@ snow.addEventListener("click", () => {
 });
 reduced.addEventListener("change", syncSnow);
 document.addEventListener("visibilitychange", syncSnow);
-$("#ice").addEventListener("close", syncSnow);
+const dialogChanges = new MutationObserver(syncSnow);
+document.querySelectorAll("dialog").forEach(node => {
+  dialogChanges.observe(node, { attributes: true, attributeFilter: ["open"] });
+});
 
 // 点击后才创建音频上下文。用缓慢起落的正弦波叠出轻柔的钟声。
 const music = $("#music");

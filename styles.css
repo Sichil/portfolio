@@ -155,23 +155,34 @@ article {
   transform: perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
   transition: transform .28s, box-shadow .25s, border-color .25s;
 }
-.cover { aspect-ratio: 8/5; overflow: hidden; background: radial-gradient(ellipse at 70% 30%,var(--glow,#65cdff),#102746 68%) }
+.cover { position: relative; aspect-ratio: 8/5; overflow: hidden; background: radial-gradient(ellipse at 70% 30%,var(--glow,#65cdff),#102746 68%) }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .55s }
-.details { justify-content: space-between; gap: 6px; padding: 17px clamp(12px,1.2vw,22px) }
+.details { display: grid; grid-template-columns: 1fr auto; gap: 7px 5px; padding: 16px clamp(12px,1.2vw,22px) 21px }
+.details p { grid-row: 2; grid-column: 1/-1; font-size: clamp(13px,1vw,15px); color: #b7cde2; line-height: 1.65 }
 h3 { font-size: clamp(16px,1.25vw,21px); font-weight: 600 }
 .details a {
   flex: none; color: #c6ebff; font-size: 13px; gap: 4px;
   border-radius: 30px; background: #97cfff0d; border: 1px solid var(--edge); padding: 6px 13px;
 }
 .details a::after { content: ""; position: absolute; inset: 0 }
+.preview:not([hidden]) {
+  display: flex; align-items: center; gap: 5px; position: absolute;
+  top: 12px; right: 12px; padding: 5px 10px; font-size: 12px; letter-spacing: .04em;
+  border: 1px solid #ddf4ff56; border-radius: 24px; background: #001429b3; backdrop-filter: blur(10px);
+  z-index: 1; transition: background .2s;
+}
+.preview::before { content: ""; position: absolute; inset: -7px }
+.preview:hover,.preview:focus-visible { background: #06264d }
 article:is(:hover,:focus-within) { border-color: #87dbffab; box-shadow: 0 12px 36px #389dec26 }
-article:is(:hover,:focus-within) .details a { background: #bce9ff; color: #061731 }
+article:not(:has(.preview:is(:hover,:focus-visible))):is(:hover,:focus-within) .details a { background: #bce9ff; color: #061731 }
 article:hover img { transform: scale(1.05) }
 article.reveal { animation: appear .65s both ease-out }
 @keyframes appear { from { opacity: 0; translate: 0 16px } }
 footer { border-top: 1px solid #abc9ff22; justify-content: space-between; padding-block: 28px; color: #9ab0ca }
 footer a { gap: 8px; font-size: 13px }
-footer svg { transform: rotate(180deg) }
+footer a svg { transform: rotate(180deg) }
+#replay:not([hidden]) { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; padding-block: 10px }
+#replay:hover { color: var(--ice) }
 dialog {
   width: min(90%,470px); border: 1px solid var(--edge); padding: 44px 32px 36px;
   border-radius: 22px; background: linear-gradient(135deg,#142d4c,#07152b);
@@ -348,4 +359,142 @@ html:has(#ice[open]) { overflow: hidden; overscroll-behavior: none }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor-fx { display: none }
+}
+
+/* 月光彩蛋与可见的星图入口 */
+#moon {
+  position: absolute; z-index: 1; translate: -50% -50%; aspect-ratio: 1; border-radius: 50%;
+}
+#moon::after {
+  content: ""; position: absolute; inset: -7%; border: 1px dashed #d7f6ffaa;
+  border-radius: 50%; opacity: 0; transition: opacity .35s;
+}
+#moon svg {
+  position: absolute; left: 82%; top: 78%; height: 18%; width: 18%;
+  filter: drop-shadow(0 0 5px #b9f2ff); animation: twinkle 3.5s ease-in-out infinite;
+}
+@keyframes twinkle { 50% { transform: scale(.54); opacity: .58 } }
+#moon span {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%; opacity: 0;
+  white-space: nowrap; font-size: 14px; letter-spacing: .13em; text-shadow: 0 0 8px white;
+  font-weight: 600; color: #0c2f55; transition: opacity .25s;
+}
+#moon:is(:hover,:focus-visible)::after,#moon:is(:hover,:focus-visible) span { opacity: 1 }
+#map-open:not([hidden]) {
+  display: flex; align-items: center; order: 3; gap: 8px; padding: 9px 2px;
+  color: #c2e6ff; font-size: 14px; letter-spacing: .08em;
+}
+#map-open svg { width: 22px; height: 22px; transition: transform .3s }
+#map-open:is(:hover,:focus-visible) { color: #fff }
+#map-open:is(:hover,:focus-visible) svg { transform: rotate(-18deg) scale(1.1) }
+noscript a { display: inline-block; padding: 8px; color: var(--ice) }
+
+/* 一张可用方向键或横滑探索的星图。背景复用首屏左侧的夜空。 */
+#atlas {
+  width: min(92vw,960px); max-height: 92vh; max-height: 92dvh; padding: 0;
+  background: #07152a; overscroll-behavior: contain; box-shadow: 0 32px 120px #0008;
+  scrollbar-width: thin; scrollbar-color: #385372 #0a1731;
+}
+#atlas[open] { animation: unfold .32s ease-out }
+@keyframes unfold { from { opacity: 0; transform: translateY(12px) scale(.98) } }
+.sky {
+  position: relative; height: clamp(175px,24vh,235px); isolation: isolate;
+  background: linear-gradient(#05132b55, #06183344 45%, #07152a), url("./assets/night.webp") left top / 170% auto;
+}
+.sky::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse at 48% 75%,var(--tint),transparent 65%); opacity: .14;
+}
+#atlas-title {
+  margin: 0; padding: 22px 32px; display: flex; align-items: center; gap: 10px;
+  font-size: 17px; letter-spacing: .12em;
+}
+#atlas-title svg { color: var(--ice); width: 24px; height: 24px }
+#atlas form { z-index: 2 }
+.constellation { position: absolute; inset: 34% 5% 18% }
+.constellation .orbit { width: 100%; height: 100%; overflow: visible; stroke: #a8daff80; stroke-width: 1 }
+.constellation i {
+  position: absolute; width: 5px; height: 5px; translate: -50% -50%; opacity: 0; pointer-events: none;
+  border-radius: 50%; background: white; box-shadow: 0 0 7px 2px #bdf6ff, 0 0 18px 5px var(--tint);
+}
+.constellation button {
+  position: absolute; translate: -50% -22px; display: grid; justify-items: center;
+  font-size: 14px; letter-spacing: .12em; color: #c2d8ee; padding: 0 8px 4px; white-space: nowrap;
+}
+.constellation button::before,.constellation button::after {
+  content: ""; width: 17px; aspect-ratio: 1; border-radius: 50%; position: absolute; top: 22px; left: 50%;
+  translate: -50% -50%; background: #071a32; border: 1px solid #b3e3ff55;
+  transition: transform .38s, border-color .38s;
+}
+.constellation button::after { width: 30px; background: none; opacity: 0 }
+.constellation button svg {
+  color: #d4f2ff; width: 14px; height: 44px; z-index: 1;
+  filter: drop-shadow(0 0 4px #a4defc); transition: transform .35s;
+}
+.constellation button[aria-pressed=true] { color: white; text-shadow: 0 0 12px var(--starlight) }
+.constellation button:is([aria-pressed=true],:hover) svg {
+  transform: scale(1.55); filter: drop-shadow(0 0 4px var(--starlight));
+}
+.constellation button[aria-pressed=true]::before { box-shadow: 0 0 18px var(--starlight) }
+.constellation button[aria-pressed=true]::after { border-color: var(--starlight); opacity: .85 }
+.scene {
+  display: grid; align-items: center; grid-template-columns: minmax(0,1.66fr) minmax(240px,1fr);
+  padding: 12px 32px 30px; gap: clamp(20px,3vw,42px);
+}
+.snapshot {
+  aspect-ratio: 8/5; overflow: hidden; border-radius: 13px; border: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 70% 20%,var(--tint),#0c1e37 68%);
+}
+.snapshot img { width: 100%; height: 100%; display: block; object-fit: contain; animation: develop .36s ease-out }
+@keyframes develop { from { opacity: .35; transform: scale(1.015) } }
+.chapter { color: #bed5ea; font-size: 12px; letter-spacing: .22em; display: flex; align-items: center; gap: 10px }
+.chapter::before {
+  content: ""; width: 7px; height: 7px; transform: rotate(45deg);
+  background: var(--tint); box-shadow: 0 0 10px var(--tint);
+}
+.story h3 { margin-top: 9px; font-size: clamp(23px,2.1vw,30px) }
+#atlas .story p { margin: 10px 0 22px; font-size: 15px; line-height: 1.85; color: #c2d4e6 }
+.story .pill { font-size: 14px; padding: 0 20px; height: 44px }
+.switcher {
+  border-top: 1px solid #b3dbff24; display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 28px; color: #b6d3ed;
+}
+.switcher button { padding: 10px 4px; display: flex; align-items: center; gap: 10px; font-size: 14px }
+.switcher button:hover { color: white }
+.previous svg { transform: rotate(90deg) }
+.next svg { transform: rotate(-90deg) }
+.switcher span { font: 12px/1.5 Consolas, monospace; white-space: pre; letter-spacing: .15em }
+@media (max-width: 740px) {
+  .heading span { display: none }
+  .details p { font-size: 14px }
+  #atlas { width: min(94vw,520px) }
+  #atlas-title { padding: 18px 20px; font-size: 15px }
+  #atlas form { right: 12px; top: 12px }
+  .sky { height: 154px; background-size: auto 100%, max(170%, 625px) auto }
+  .constellation { inset: 37% 4% 21% }
+  .constellation button { font-size: 12px; letter-spacing: .06em }
+  .scene { grid-template-columns: minmax(0,1fr); padding: 4px 18px 14px; gap: 14px }
+  .story h3 { margin-top: 0; font-size: 21px }
+  .chapter { float: right; height: 32px; letter-spacing: .06em; font-size: 11px }
+  #atlas .story p { font-size: 14px; margin: 7px 0 14px; line-height: 1.65 }
+  .story .pill { width: 100%; justify-content: center; height: 42px }
+  .switcher { padding: 4px 16px }
+  .switcher button { font-size: 13px }
+  #map-open:not([hidden]) { font-size: 13px; gap: 5px }
+}
+/* 横握手机时星图横跨顶部，截图与简介并排。 */
+@media (max-height: 520px) and (min-width: 500px) {
+  #atlas { width: min(96vw,930px); max-height: 96dvh }
+  #atlas-title { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; padding: 0 }
+  #atlas form { top: 8px; right: 10px }
+  .sky { height: clamp(76px,22vh,108px) }
+  .constellation { inset: 22% 8% 37% 3% }
+  .constellation button { font-size: 12px }
+  .scene { grid-template-columns: 1.08fr 1fr; gap: 18px; padding: 6px 20px 12px }
+  .snapshot { width: min(100%,65vh); justify-self: center }
+  .chapter { display: none }
+  #atlas .story p { font-size: 13px; line-height: 1.5; margin-block: 4px 8px }
+  .story h3 { margin: 0; font-size: 19px }
+  .story .pill { width: fit-content; height: 36px; font-size: 13px }
+  .switcher { padding: 0 16px }
 }

@@ -16,7 +16,6 @@
   <link rel="canonical" href="https://sichil.github.io/portfolio/">
   <link rel="icon" href="./assets/star.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="preload" as="image" href="./assets/frost.webp" media="(prefers-reduced-motion: no-preference)">
   <script src="./ice.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
@@ -32,6 +31,11 @@
     </symbol>
     <symbol id="spark" viewBox="0 0 40 48">
       <path fill="currentColor" stroke="none" d="M20 0C22 20 23 21 40 24 23 27 22 28 20 48 18 28 17 27 0 24 17 21 18 20 20 0Z"/>
+    </symbol>
+    <symbol id="stars" viewBox="0 0 24 24">
+      <path d="m4 15 5-9 6 7 5-5"/>
+      <circle cx="4" cy="15" r="2"/><circle cx="9" cy="6" r="2"/>
+      <circle cx="15" cy="13" r="2"/><circle cx="20" cy="8" r="1.5"/>
     </symbol>
   </svg>
   <header class="topbar wrap">
@@ -60,6 +64,10 @@
     <section class="hero" id="home" aria-labelledby="name">
       <img class="landscape" src="./assets/night.webp" alt="雪峰之上，红围巾随风飘起，旅人遥望满月和山谷里的灯火" fetchpriority="high">
       <canvas aria-hidden="true"></canvas>
+      <button id="moon" aria-label="打开作品星图" aria-haspopup="dialog" hidden>
+        <svg aria-hidden="true"><use href="#spark"/></svg>
+        <span>作品星图</span>
+      </button>
       <div class="wrap intro">
         <p class="kicker" lang="en"><span></span>Creative Developer</p>
         <h1 id="name">Sichil<svg aria-hidden="true"><use href="#spark"/></svg></h1>
@@ -83,15 +91,32 @@
         <svg aria-hidden="true"><use href="#spark"/></svg>
         <h2 id="works-title">精选作品</h2>
         <span lang="en">Selected Works</span>
+        <button id="map-open" aria-haspopup="dialog" hidden>
+          <svg aria-hidden="true"><use href="#stars"/></svg>作品星图
+        </button>
       </div>
       <div class="projects"></div>
-      <noscript>请启用 JavaScript 以显示作品列表。</noscript>
+      <noscript>
+        <ul>
+          <li><a href="https://sichil.dpdns.org/" target="_blank" rel="noopener noreferrer">个人博客 ↗</a></li>
+          <li><a href="https://sichil.github.io/" target="_blank" rel="noopener noreferrer">雪夜小站 ↗</a></li>
+          <li><a href="https://sichil.github.io/bollbolltang/" target="_blank" rel="noopener noreferrer">弹弹堂对战 ↗</a></li>
+          <li><a href="https://sichil.dpdns.org/game/lrs/" target="_blank" rel="noopener noreferrer">异世界恋爱模拟器 ↗</a></li>
+        </ul>
+      </noscript>
       <!-- 卡片由 script.js 中的作品数组填充 -->
       <template id="project">
         <article>
-          <div class="cover"><img loading="lazy" width="800" height="500" alt=""></div>
+          <div class="cover">
+            <img loading="lazy" width="800" height="500" alt="">
+            <button class="preview" aria-haspopup="dialog" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/><circle cx="12" cy="12" r="3"/></svg>
+              预览
+            </button>
+          </div>
           <div class="details">
             <h3></h3>
+            <p></p>
             <a target="_blank" rel="noopener noreferrer">访问<svg aria-hidden="true"><use href="#external"/></svg></a>
           </div>
         </article>
@@ -100,8 +125,43 @@
   </main>
   <footer class="wrap">
     <small>© <span id="year"></span> Sichil</small>
+    <button id="replay" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重播破冰
+    </button>
     <a href="#home">回到顶部<svg aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
+  <!-- 仅在打开星图后加载实景截图，原作品链接始终可以直接访问。 -->
+  <dialog id="atlas" aria-labelledby="atlas-title">
+    <div class="sky">
+      <h2 id="atlas-title"><svg aria-hidden="true"><use href="#stars"/></svg>作品星图</h2>
+      <form method="dialog">
+        <button class="round" aria-label="关闭星图" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      </form>
+      <div class="constellation" role="group" aria-label="选择作品">
+        <svg class="orbit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polyline vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+    </div>
+    <div class="scene">
+      <div class="snapshot"></div>
+      <div class="story">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="chapter"></div>
+          <h3></h3>
+          <p></p>
+        </div>
+        <a class="pill primary" target="_blank" rel="noopener noreferrer">
+          <span></span><svg aria-hidden="true"><use href="#external"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="switcher">
+      <button class="previous" aria-label="上一个作品"><svg aria-hidden="true"><use href="#arrow"/></svg>上一站</button>
+      <span></span>
+      <button class="next" aria-label="下一个作品">下一站<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
   <dialog id="about" aria-labelledby="about-title">
     <form method="dialog">
       <button class="round" aria-label="关闭" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>

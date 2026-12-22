@@ -1,10 +1,10 @@
 "use strict";
 
-(() => {
+function playIceIntro() {
   const gate = document.getElementById("ice");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  // 深链接和无动画模式直接进入内容，避免挡住作品锚点。
-  if (motion.matches || location.hash || !gate.showModal) return;
+  if (motion.matches || gate.open || !gate.showModal) return;
+  gate.classList.remove("breaking");
 
   const screen = gate.querySelector("canvas");
   const ctx = screen.getContext("2d");
@@ -34,6 +34,11 @@
     events.abort();
     cancelAnimationFrame(frame);
     gate.close();
+    // 弹窗关闭会恢复触发按钮的焦点。重播结束后让键盘顺序从首页开始。
+    if (document.activeElement.id === "replay") {
+      document.querySelector(".brand").focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     ice.width = screen.width = 0;
     pieces = edges = hits = sparks = [];
     frost.onload = crystal.onload = null;
@@ -424,6 +429,12 @@
     }
   }, { signal });
   hint.addEventListener("click", () => push(4), { signal });
+  // 触摸或点击雪晶也能破冰，保留原有的滑动和键盘通道。
+  gate.addEventListener("click", event => {
+    if (event.target === gate && Math.hypot(event.clientX - cx, event.clientY - cy) < radius * 1.15) {
+      push(4);
+    }
+  }, { signal });
   skip.addEventListener("click", enter, { signal });
   gate.addEventListener("cancel", enter, { signal });
   motion.addEventListener("change", enter, { signal });
@@ -441,4 +452,20 @@
     enter();
     console.error(error);
   }
+}
+
+(() => {
+  const replay = document.getElementById("replay");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  function syncReplay() {
+    replay.hidden = motion.matches || !document.getElementById("ice").showModal;
+  }
+  syncReplay();
+  motion.addEventListener("change", syncReplay);
+  replay.addEventListener("click", () => {
+    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    playIceIntro();
+  });
+  // 通过作品锚点直接进入时，不发起冰面纹理请求。
+  if (!location.hash) playIceIntro();
 })();
