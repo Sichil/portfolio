@@ -99,7 +99,6 @@ for (const [index, item] of projects.entries()) {
   link.href = item.url;
   link.setAttribute("aria-label", "访问" + item.name + "（新窗口）");
   $(".projects").append(card);
-  reveal.observe(card);
 
   // 仅在有精确指针时启用轻微倾斜，避免干扰触摸滚动。
   function resetCard() {
@@ -107,7 +106,7 @@ for (const [index, item] of projects.entries()) {
     card.style.removeProperty("--ry");
   }
   card.addEventListener("pointermove", event => {
-    if (reduced.matches || !finePointer.matches) return;
+    if (reduced.matches || !finePointer.matches || event.buttons) return;
     const rect = card.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width - 0.5;
     const y = (event.clientY - rect.top) / rect.height - 0.5;
@@ -115,8 +114,169 @@ for (const [index, item] of projects.entries()) {
     card.style.setProperty("--ry", x * 7 + "deg");
   });
   card.addEventListener("pointerleave", resetCard);
+  card.addEventListener("pointerdown", resetCard);
   reduced.addEventListener("change", resetCard);
 }
+
+// 单行循环：只移动原有卡片，不复制预览按钮或链接。
+(() => {
+  const reel = $(".reel");
+  const track = $(".projects");
+  const cards = [...track.children];
+  const count = cards.length;
+  const compact = matchMedia("(max-width: 620px)");
+  reveal.observe(reel);
+  track.style.setProperty("--limit", Math.max(1, count - 1));
+  if (count < 2) return;
+  $(".reel-controls").hidden = false;
+  const toggle = $("#reel-toggle");
+  let step, position = 0, first = -1;
+  let visible = false, hovered = false, paused = false, focused = false;
+  let frame, timer, lastTime, slide, drag;
+
+  // position 以单张卡片（含间距）为单位，尺寸变化时保留当前进度。
+  function paint() {
+    const whole = Math.floor(position);
+    const index = ((whole % count) + count) % count;
+    if (first !== index) {
+      first = index;
+      cards.forEach((card, i) => { card.style.order = i < first ? 1 : 0; });
+    }
+    const x = (position - whole) * step;
+    track.style.transform = "translate3d(" + -x + "px,0,0)";
+    reel.style.setProperty("--fade", Math.min(36, x, step - x) + "px");
+  }
+  function measure() {
+    step = parseFloat(getComputedStyle(cards[0]).width) + parseFloat(getComputedStyle(track).columnGap);
+    paint();
+  }
+  measure();
+  new ResizeObserver(measure).observe(reel);
+
+  function tick(now) {
+    if (slide) {
+      const t = Math.min(1, Math.max(0, (now - slide.start) / slide.duration));
+      const ease = t * t * (3 - 2 * t);
+      position = slide.from + (slide.to - slide.from) * ease;
+      if (t === 1) {
+        position = slide.to;
+        slide = null;
+        paint();
+        sync(1800);
+        return;
+      }
+    } else {
+      // 按实际帧间隔匀速前进，限制切回标签页时的位移。
+      position += Math.min(50, Math.max(0, now - lastTime)) * .038 / step;
+    }
+    lastTime = now;
+    paint();
+    frame = requestAnimationFrame(tick);
+  }
+  function sync(delay = 0) {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    if (!visible || document.hidden || $("dialog[open]") || drag) return;
+    if (!slide && (paused || reduced.matches || hovered || focused)) return;
+    // 单卡模式保留完整阅读时间，等待期间不持续绘制。
+    if (!slide && compact.matches) {
+      timer = setTimeout(() => go(Math.round(position) + 1, 950), 3700);
+      return;
+    }
+    if (!slide && delay > 0) {
+      timer = setTimeout(sync, delay);
+      return;
+    }
+    lastTime = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+  function go(to, duration = 440) {
+    slide = null;
+    if (reduced.matches) {
+      position = to;
+      paint();
+    } else {
+      slide = { from: position, to, start: performance.now(), duration };
+    }
+    sync();
+  }
+
+  $("#reel-prev").addEventListener("click", () => go((slide?.to ?? Math.round(position)) - 1));
+  $("#reel-next").addEventListener("click", () => go((slide?.to ?? Math.round(position)) + 1));
+  toggle.addEventListener("click", () => {
+    paused = !paused;
+    toggle.classList.toggle("paused", paused);
+    toggle.title = paused ? "继续自动滚动" : "暂停自动滚动";
+    toggle.setAttribute("aria-label", toggle.title);
+    sync();
+  });
+  reel.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse") { hovered = true; sync(); }
+  });
+  reel.addEventListener("pointerleave", () => { hovered = false; sync(); });
+  reel.addEventListener("focusin", event => {
+    if (!event.target.matches(":focus-visible")) return;
+    focused = true;
+    slide = null;
+    const index = cards.indexOf(event.target.closest("article"));
+    const offset = (index - first + count) % count;
+    if ((!offset && !Number.isInteger(position)) || offset >= reel.clientWidth / step) {
+      position = index;
+      paint();
+    }
+    sync();
+  });
+  reel.addEventListener("focusout", () => { focused = false; sync(); });
+
+  // 仅水平拖动接管指针，保留页面纵向滚动和卡片正常点击。
+  reel.addEventListener("dragstart", event => event.preventDefault());
+  reel.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: position };
+    slide = null;
+    sync();
+  });
+  // 横滑被轮播接管后，阻止浏览器继续惯性滑动并吞掉下一次轻点。
+  reel.addEventListener("touchmove", event => {
+    if (drag?.active && event.touches.length === 1 && event.cancelable) event.preventDefault();
+  }, { passive: false });
+  window.addEventListener("pointermove", event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.active) {
+      if (Math.abs(dx) < 7 || Math.abs(dx) <= Math.abs(event.clientY - drag.y)) return;
+      drag.active = true;
+      reel.setPointerCapture(drag.id);
+    }
+    position = drag.start - dx / step;
+    paint();
+  });
+  function finish(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { start, active } = drag;
+    drag = null;
+    if (!active) return sync();
+    const delta = position - start;
+    const shift = Math.abs(delta) < .1 ? 0 : Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta)));
+    go(Math.round(start) + shift);
+  }
+  window.addEventListener("pointerup", finish);
+  window.addEventListener("pointercancel", finish);
+  window.addEventListener("blur", () => { hovered = false; drag = null; sync(); });
+
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(reel);
+  const modals = new MutationObserver(() => sync());
+  document.querySelectorAll("dialog").forEach(dialog => modals.observe(dialog, { attributeFilter: ["open"] }));
+  document.addEventListener("visibilitychange", () => sync());
+  function realign() {
+    slide = null;
+    position = Math.round(position);
+    measure();
+    sync();
+  }
+  reduced.addEventListener("change", realign);
+  compact.addEventListener("change", realign);
+})();
 
 // 星图沿用唯一的作品数组。增删作品后，星点、连线和页码一起更新。
 let current = 0;

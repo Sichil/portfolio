@@ -140,14 +140,48 @@ h1 svg {
 @keyframes drift { 50% { transform: translateY(4px) } }
 
 /* 作品封面在图片加载前与出错时保留独立的光晕背景 */
-.works { padding-block: 28px 70px; scroll-margin-top: 10px }
+.works { padding-block: 28px 36px; scroll-margin-top: 10px }
 .heading { gap: 14px; margin-bottom: 28px }
 .heading svg { color: var(--ice); width: 25px; height: 32px; filter: drop-shadow(0 0 8px #81d9ff80) }
 h2 { font-size: clamp(25px,2vw,32px); letter-spacing: .08em; font-weight: 600 }
 .heading span { color: #91b1ce; align-self: center; margin: 6px 8px 0 2px; font-size: 11px }
 .heading::before { order: 1; content: ""; flex: 1; height: 1px; background: linear-gradient(90deg,#aedaff3d,#aedaff15) }
 .heading::after { order: 2; opacity: .68; margin-left: -14px; width: 5px; height: 5px }
-.projects { display: grid; grid-template-columns: repeat(4,1fr); gap: clamp(16px,1.6vw,28px) }
+/* 多留一张卡片在视口外接续下一轮，纵向留白保留倾斜时的阴影。 */
+.reel {
+  --columns: 3;
+  --gap: clamp(16px,1.6vw,28px);
+  --fade: 0px;
+  mask-image: linear-gradient(90deg,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent);
+  overflow: hidden;
+  overflow: clip;
+  padding-block: 20px; margin-block: -20px;
+  touch-action: pan-y pinch-zoom; user-select: none;
+}
+.projects {
+  --visible: min(var(--columns),var(--limit,3));
+  display: flex; gap: var(--gap);
+}
+.projects article {
+  flex: 0 0 calc((100% + var(--gap)) / var(--visible) - var(--gap));
+  min-width: 0;
+}
+.reel-controls:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin-top: 25px; color: #beddf7;
+}
+.reel-controls::before,.reel-controls::after {
+  content: ""; width: min(9vw,100px); height: 1px;
+  background: linear-gradient(90deg,transparent,#a1d9ff50);
+}
+.reel-controls::after { transform: rotate(180deg) }
+.reel-controls .round { width: 40px; height: 40px }
+.reel-controls svg { width: 18px; height: 18px }
+#reel-prev svg { transform: rotate(90deg) }
+#reel-next svg { transform: rotate(-90deg) }
+#reel-toggle { background: #80c9ff19; color: #d4f1ff; border-color: #8ed6ff70 }
+#reel-toggle:hover { background: #80c9ff38 }
+#reel-toggle.paused .pause,#reel-toggle:not(.paused) .play { display: none }
 article {
   overflow: hidden; border: 1px solid #a4ceff33; border-radius: 18px;
   background: linear-gradient(135deg,#172c45,#0c192f);
@@ -159,7 +193,7 @@ article {
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .55s }
 .details { display: grid; grid-template-columns: 1fr auto; gap: 7px 5px; padding: 16px clamp(12px,1.2vw,22px) 21px }
 .details p { grid-row: 2; grid-column: 1/-1; font-size: clamp(13px,1vw,15px); color: #b7cde2; line-height: 1.65 }
-h3 { font-size: clamp(16px,1.25vw,21px); font-weight: 600 }
+h3 { font-size: clamp(18px,1.4vw,22px); font-weight: 600 }
 .details a {
   flex: none; color: #c6ebff; font-size: 13px; gap: 4px;
   border-radius: 30px; background: #97cfff0d; border: 1px solid var(--edge); padding: 6px 13px;
@@ -176,7 +210,7 @@ h3 { font-size: clamp(16px,1.25vw,21px); font-weight: 600 }
 article:is(:hover,:focus-within) { border-color: #87dbffab; box-shadow: 0 12px 36px #389dec26 }
 article:not(:has(.preview:is(:hover,:focus-visible))):is(:hover,:focus-within) .details a { background: #bce9ff; color: #061731 }
 article:hover img { transform: scale(1.05) }
-article.reveal { animation: appear .65s both ease-out }
+.reel.reveal { animation: appear .65s both ease-out }
 @keyframes appear { from { opacity: 0; translate: 0 16px } }
 footer { border-top: 1px solid #abc9ff22; justify-content: space-between; padding-block: 28px; color: #9ab0ca }
 footer a { gap: 8px; font-size: 13px }
@@ -194,15 +228,13 @@ dialog p:not(.kicker) { margin: 16px 0; color: #c3d6ed; line-height: 1.9 }
 dialog a { margin-top: 24px }
 body:has(dialog[open]) { overflow: hidden }
 
-@media (min-width: 1151px) and (max-width: 1240px) {
-  .details { padding-inline: 12px }
-  .details a { padding-inline: 9px }
-}
 @media (max-width: 1150px) {
   .wrap { width: 90% }
-  .projects { grid-template-columns: repeat(2,1fr); gap: 22px }
   .details { padding: 18px 20px }
   h3 { font-size: 19px }
+}
+@media (max-width: 1030px) {
+  .reel { --columns: 2 }
 }
 @media (max-width: 900px) {
   .hero::after { background: linear-gradient(180deg,#020c2366,transparent 24% 64%,var(--night)),linear-gradient(90deg,#021229bd,transparent 75%) }
@@ -236,17 +268,18 @@ body:has(dialog[open]) { overflow: hidden }
   .actions { margin-top: 25px; gap: 14px }
   .pill { height: 46px; padding-inline: 22px; font-size: 14px; gap: 9px }
   .scroll { bottom: 20px }
-  .works { padding-block: 20px 44px }
+  .works { padding-block: 20px 26px }
   .heading { gap: 9px; margin-bottom: 20px }
   .heading span { font-size: 9px; letter-spacing: .2em }
   .heading svg { width: 19px }
   h2 { font-size: 22px }
   .details { padding: 14px }
   h3 { font-size: 16px }
-  .projects { gap: 16px }
+  .reel-controls:not([hidden]) { margin-top: 20px }
 }
-@media (max-width: 600px) {
-  .projects { grid-template-columns: 1fr; gap: 24px }
+@media (max-width: 620px) {
+  .reel { --columns: 1 }
+  .works { width: 93% }
   h3 { font-size: 19px }
   .details { padding: 17px 20px }
 }
@@ -257,6 +290,7 @@ body:has(dialog[open]) { overflow: hidden }
   .pill { padding-inline: 17px }
 }
 @media (prefers-reduced-motion: reduce) {
+  #reel-toggle { display: none }
   :root { scroll-behavior: auto }
   *,*::before,*::after { animation: none !important; transition: none !important }
   article:hover img,.pill:hover { transform: none }
