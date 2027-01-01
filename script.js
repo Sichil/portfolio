@@ -396,7 +396,19 @@ moon.addEventListener("click", () => openAtlas(current));
 const about = $("#about");
 $("#about-open").addEventListener("click", () => about.showModal());
 about.querySelector("a").addEventListener("click", () => about.close());
-for (const dialog of [about, atlas]) dialog.addEventListener("click", event => {
+const contact = $("#contact");
+$("#contact-open").addEventListener("click", () => contact.showModal());
+const contactStatus = $("#contact-status");
+contact.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(button.dataset.copy);
+    contactStatus.textContent = "已复制：" + button.dataset.copy;
+  } catch (_) {
+    contactStatus.textContent = "自动复制不可用，请选中联系方式后手动复制。";
+  }
+}));
+contact.addEventListener("close", () => { contactStatus.textContent = ""; });
+for (const dialog of [about, atlas, contact]) dialog.addEventListener("click", event => {
   if (event.target !== dialog) return;
   const { left, top, right, bottom } = dialog.getBoundingClientRect();
   if (event.clientX < left || event.clientX > right ||

@@ -532,3 +532,35 @@ noscript a { display: inline-block; padding: 8px; color: var(--ice) }
   .story .pill { width: fit-content; height: 36px; font-size: 13px }
   .switcher { padding: 0 16px }
 }
+
+/* Contact details are arranged as a quiet, readable panel matching the winter UI. */
+#contact { width: min(92%, 500px); padding: 40px 30px 24px; }
+#contact .contact-intro { margin: 8px 0 23px; }
+.contact-list { display: grid; gap: 10px; margin: 0; }
+.contact-row { display: grid; grid-template-columns: minmax(55px,82px) minmax(0,1fr); align-items: center; gap: 12px; padding: 12px 13px; border: 1px solid #acd9ff2b; border-radius: 12px; background: #071a3180; }
+.contact-row dt { color: #9fbed7; font-size: 13px; letter-spacing: .03em; }
+.contact-row dd { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; margin: 0; }
+.contact-value { font-size: clamp(13px, 3.6vw, 16px); overflow-wrap: anywhere; user-select: text; min-width: 0; color: #eef8ff; }
+#contact a.contact-value { margin: 0; display: inline-flex; align-items: center; gap: 5px; color: #afe7ff; }
+#contact a.contact-value:hover { text-decoration: underline; }
+#contact a.contact-value svg { display: inline-block; flex-shrink: 0; width: 14px; height: 14px; }
+.contact-copy { flex: 0 0 auto; padding: 5px 10px; border: 1px solid #b0e4ff48; border-radius: 25px; font-size: 12px; color: #bfe8ff; background: #92c6ff10; white-space: nowrap; transition: background .2s; }
+.contact-copy:hover,.contact-copy:focus-visible { background: #80cbff36; border-color: #bfe8ff; }
+#contact-status { min-height: 24px; padding-top: 10px; color: #a9e0ff; font-size: 12px; overflow-wrap: anywhere; }
+.topbar nav { white-space: nowrap; }
+@media (max-width: 720px) {
+  .topbar.wrap { width: 94%; }
+  .topbar nav { gap: clamp(7px, 2vw, 16px); font-size: 13px; }
+  .topbar .controls { margin-left: 9px; gap: 6px; }
+  .topbar .brand { gap: 4px; }
+  #contact { padding: 34px 18px 20px; }
+  .contact-row { gap: 8px; padding: 11px 10px; grid-template-columns: minmax(47px,60px) minmax(0,1fr); }
+  .contact-row dd { gap: 8px; }
+}
+@media (max-width: 370px) {
+  .topbar .brand { font-size: 20px; }
+  .topbar .brand img { width: 24px; height: 24px; }
+  .topbar nav { gap: 7px; font-size: 12px; }
+  .topbar .controls { margin-left: 8px; gap: 5px; }
+  .topbar .controls .round { width: 30px; height: 30px; }
+}

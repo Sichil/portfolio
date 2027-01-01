@@ -15,10 +15,10 @@
   <meta property="og:image:alt" content="系着红围巾的旅人在雪峰上遥望月亮">
   <link rel="canonical" href="https://sichil.github.io/portfolio/">
   <link rel="icon" href="./assets/star.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20270101-4">
   <link rel="stylesheet" href="./cinematic.css?v=20270101-3">
   <script src="./ice.js" defer></script>
-  <script src="./script.js" defer></script>
+  <script src="./script.js?v=20270101-4" defer></script>
   <script src="./cinematic.js?v=20270101-3" defer></script>
 </head>
 <body>
@@ -48,6 +48,7 @@
       <a href="#home" aria-current="location">首页</a>
       <a href="#works">作品</a>
       <button id="about-open" aria-haspopup="dialog">关于我</button>
+      <button id="contact-open" aria-haspopup="dialog" aria-controls="contact">联系我</button>
     </nav>
     <div class="controls">
       <button id="snow" class="round" aria-label="飘雪" aria-pressed="false" title="飘雪">
@@ -191,6 +192,33 @@
     <p>我是一名创意开发者，喜欢把脑海里的画面变成可以走进去的网页，也喜欢把故事的走向交给玩家。</p>
     <p>想看雪，可以去雪夜小站坐坐。想体验另一段人生，就去异世界做一次选择吧。</p>
     <a href="#works" class="pill primary">探索作品<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </dialog>
+  <dialog id="contact" aria-labelledby="contact-title">
+    <form method="dialog">
+      <button class="round" aria-label="关闭联系窗口" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </form>
+    <p class="kicker" lang="en"><span></span>Contact Me</p>
+    <h2 id="contact-title">联系我</h2>
+    <p class="contact-intro">欢迎交流创意、技术与合作。</p>
+    <dl class="contact-list">
+      <div class="contact-row">
+        <dt>QQ</dt>
+        <dd><span class="contact-value">3069140652</span><button type="button" class="contact-copy" data-copy="3069140652" aria-label="复制 QQ 号">复制</button></dd>
+      </div>
+      <div class="contact-row">
+        <dt>邮箱</dt>
+        <dd><a class="contact-value" href="mailto:sichilx@gmail.com">sichilx@gmail.com</a><button type="button" class="contact-copy" data-copy="sichilx@gmail.com" aria-label="复制邮箱">复制</button></dd>
+      </div>
+      <div class="contact-row">
+        <dt>B站</dt>
+        <dd><span class="contact-value">Sichil</span><button type="button" class="contact-copy" data-copy="Sichil" aria-label="复制 B站名称">复制</button></dd>
+      </div>
+      <div class="contact-row">
+        <dt>X / 推特</dt>
+        <dd><a class="contact-value" href="https://x.com/sichilx" target="_blank" rel="noopener noreferrer">@sichilx<svg aria-hidden="true"><use href="#external"/></svg></a><button type="button" class="contact-copy" data-copy="@sichilx" aria-label="复制 X 用户名">复制</button></dd>
+      </div>
+    </dl>
+    <div id="contact-status" role="status" aria-live="polite"></div>
   </dialog>
   <!-- 原生模态层负责隔离键盘焦点。脚本不可用时页面仍能直接显示。 -->
   <dialog id="ice" aria-labelledby="ice-name" aria-describedby="ice-hint">
