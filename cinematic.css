@@ -3,6 +3,7 @@
   z-index: -3;
   height: 100%;
   pointer-events: none;
+  mix-blend-mode: screen;
 }
 #cinematic-toggle {
   position: absolute;
@@ -102,15 +103,6 @@
   to { scale: 1.05; translate: .6% -.45% }
 }
 /* Lightweight cinematic fallback when the GPU shader is unavailable. */
-.cinematic-lite:not(.cinematic-paused) .hero .landscape {
-  transform-origin: 76% 27%;
-  animation: lite-panorama 15s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes lite-panorama {
-  from { transform: scale(1) translate(0,0) }
-  to { transform: scale(1.035) translate(-.4%,.15%) }
-}
 .cinematic-lite:not(.cinematic-paused) .hero::before {
   content: "";
   position: absolute;
@@ -129,7 +121,6 @@
   from { opacity: .32; transform: translate(-1%,.1%) scale(1.015) }
   to { opacity: .96; transform: translate(1.3%,1.4%) scale(1.045) }
 }
-.cinematic-lite:not(.cinematic-lite-active) .hero .landscape,
 .cinematic-lite:not(.cinematic-lite-active) .hero::before { animation-play-state: paused }
 @media(max-width:720px) {
   .cinematic-lite:not(.cinematic-paused) .hero::before { height: clamp(420px,108vw,554px) }

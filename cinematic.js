@@ -36,41 +36,31 @@ void main(){
   vec2 origin=(u_view-u_image*fit)*vec2(u_position,.5);
   vec2 uv=(v_uv*u_view-origin)/(u_image*fit);
   float t=u_time;
-  /* Layered, small optical movement, with still edges and a stable central moon. */
-  float depth=smoothstep(.26,.85,uv.y);
-  float rim=smoothstep(0.0,.055,uv.x)*smoothstep(0.0,.055,1.0-uv.x)*smoothstep(0.0,.055,uv.y)*smoothstep(0.0,.055,1.0-uv.y);
+  /* The original illustration remains a separate, untouched image element.
+     The shader samples it only to locate warm valley lights. All effects are transparent light. */
   float lunar=oval(uv,vec2(.755,.264),vec2(.095,.18));
-  vec2 p=uv+(u_pointer*vec2(.005,.006)*(depth+.24)+vec2(0.0,-u_scroll*.007*depth))*rim*(1.0-lunar);
-  float cloud=oval(uv,vec2(.55,.365),vec2(.32,.145));
-  p.x+=cloud*(sin(t*.23+uv.y*14.0)*.004+sin(t*.09)*.002);
-  /* Warp the red scarf and coat in localized, feathered regions; the knot stays fixed. */
-  float scarf=oval(uv,vec2(.65,.555),vec2(.105,.12))*(1.0-smoothstep(.695,.756,uv.x));
-  p.y+=scarf*(sin(uv.x*71.0-t*2.1)*.013+sin(uv.x*39.0+t*1.1)*.005);
-  p.x+=scarf*sin(uv.x*42.0-t*1.5)*.002;
-  float coat=oval(uv,vec2(.706,.65),vec2(.052,.092));
-  p.x+=coat*.0045*sin(uv.y*36.0+t*1.7);
-  p.y+=coat*.003*sin(uv.y*62.0-t*1.47);
-  vec3 c=texture2D(u_art,clamp(p,0.001,.999)).rgb;
+  vec3 sourceColor=texture2D(u_art,clamp(uv,0.0,1.0)).rgb;
+  vec3 light=vec3(0.0);
   /* Fine auroral bands drift through the upper sky, never covering the whole painting. */
   float sky=oval(uv,vec2(.45,.14),vec2(.34,.19))*(1.0-lunar);
   float curtain=.157+.065*sin(uv.x*11.0+t*.24)+.025*sin(uv.x*25.0-t*.31);
   float ribbon=exp(-abs(uv.y-curtain)*38.0)*(.52+.48*sin(uv.x*24.0+t*.28));
   float ribbon2=exp(-abs(uv.y-curtain-.035)*25.0);
   float rays=.70+.30*sin(uv.x*210.0+sin(uv.x*30.0+t*.3));
-  c+=sky*rays*(vec3(.035,.225,.168)*ribbon+vec3(.035,.075,.135)*ribbon2)*(.83+.17*sin(t*.24));
+  light+=sky*rays*(vec3(.035,.225,.168)*ribbon+vec3(.035,.075,.135)*ribbon2)*(.83+.17*sin(t*.24))*(1.0-.15*u_scroll);
   /* Slow cyan moon halo; golden lamps in the valley fluctuate in separate clusters. */
-  float halo=oval(uv,vec2(.755,.264),vec2(.17,.32));
-  c+=vec3(.01,.026,.044)*halo*(.5+.5*sin(t*.34));
+  float halo=oval(uv,vec2(.755,.264)+u_pointer*vec2(.006,.011),vec2(.17,.32));
+  light+=vec3(.01,.026,.044)*halo*(.5+.5*sin(t*.34));
   float village=oval(uv,vec2(.514,.835),vec2(.15,.18));
-  float gold=smoothstep(.04,.24,c.r-c.b)*smoothstep(.32,.8,c.r);
-  c+=village*gold*(.055+.045*sin(t*2.3+uv.x*390.0+uv.y*180.0))*vec3(1.0,.65,.21);
+  float gold=smoothstep(.04,.24,sourceColor.r-sourceColor.b)*smoothstep(.32,.8,sourceColor.r);
+  light+=village*gold*(.055+.045*sin(t*2.3+uv.x*390.0+uv.y*180.0))*vec3(1.0,.65,.21);
   /* Minute star glints sit on top of the distant sky. */
   vec2 cell=floor(uv*vec2(62.,30.));
   vec2 starPos=vec2(hash(cell+12.),hash(cell+17.))*.72+.14;
   float star=1.0-smoothstep(.015,.085,length(fract(uv*vec2(62.,30.))-starPos));
   float starMask=(1.0-smoothstep(.18,.38,uv.y))*(1.0-lunar)*smoothstep(.92,.985,hash(cell+9.));
   float pulse=pow(.5+.5*sin(t*1.5+hash(cell)*19.),4.0);
-  c+=vec3(.29,.48,.63)*star*starMask*pulse;
+  light+=vec3(.29,.48,.63)*star*starMask*pulse;
   /* A brief wandering meteor, about once every thirteen seconds. */
   float phase=mod(t+2.4,13.0);
   float flight=clamp((phase-1.0)/1.55,0.0,1.0);
@@ -82,8 +72,10 @@ void main(){
   float tail=exp(-across*780.0)*exp(-max(along,0.0)*12.0)*smoothstep(-.009,.006,along)*(1.0-smoothstep(.11,.26,along));
   float tip=exp(-length(q)*280.0);
   float flash=smoothstep(1.0,1.3,phase)*(1.0-smoothstep(2.25,2.55,phase));
-  c+=vec3(.38,.78,1.0)*flash*(tail*.55+tip*.95);
-  gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);
+  light+=vec3(.38,.78,1.0)*flash*(tail*.55+tip*.95);
+  /* Alpha compositing only: no background pixels are moved or resampled into the output. */
+  float alpha=clamp(max(max(light.r,light.g),light.b),0.0,.85);
+  gl_FragColor=vec4(clamp(light/max(alpha,.0001),0.0,1.0),alpha);
 }`;
   let gl, program, uniforms, buffer, texture, frame=0, last=0, elapsed=0, visible=false, lost=false;
   let enabled=true, ready=false, pointerX=0, pointerY=0, currentX=0, currentY=0, scrollProgress=0;
@@ -153,7 +145,7 @@ void main(){
   function initialize(){
     if(ready||lost||!original.naturalWidth)return;
     try {
-      gl=surface.getContext("webgl",{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,powerPreference:"low-power"});
+      gl=surface.getContext("webgl",{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,powerPreference:"low-power"});
       if(!gl){initializeFallback();return;}
       const vs=compile(gl.VERTEX_SHADER,vertex), fs=compile(gl.FRAGMENT_SHADER,frag);
       program=gl.createProgram(); gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
