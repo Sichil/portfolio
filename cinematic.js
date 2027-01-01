@@ -99,6 +99,7 @@ void main(){
     toggle.setAttribute("aria-pressed",String(enabled&&!motion.matches));
     toggle.title=enabled?"关闭电影画面动效":"开启电影画面动效";
     root.classList.toggle("cinematic-paused",!enabled||motion.matches);
+    root.classList.toggle("cinematic-lite-active",root.classList.contains("cinematic-lite")&&enabled&&!motion.matches&&visible&&!document.hidden&&!document.querySelector("dialog[open]"));
   }
   function resize(){
     if(!ready||lost)return;
@@ -144,11 +145,16 @@ void main(){
     if(active())frame=requestAnimationFrame(draw);
     updateButton();
   }
+  // Devices without WebGL still get a lightweight moving panorama and artwork effects.
+  function initializeFallback(){
+    surface.hidden=true; root.classList.add("cinematic-ready","cinematic-lite");
+    toggle.hidden=false; sync();
+  }
   function initialize(){
     if(ready||lost||!original.naturalWidth)return;
     try {
       gl=surface.getContext("webgl",{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,powerPreference:"low-power"});
-      if(!gl)return;
+      if(!gl){initializeFallback();return;}
       const vs=compile(gl.VERTEX_SHADER,vertex), fs=compile(gl.FRAGMENT_SHADER,frag);
       program=gl.createProgram(); gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
       gl.deleteShader(vs);gl.deleteShader(fs);
@@ -168,11 +174,11 @@ void main(){
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,original);
       gl.uniform1i(uniforms.u_art,0);
       gl.uniform2f(uniforms.u_image,original.naturalWidth,original.naturalHeight);
-      ready=true; root.classList.add("cinematic-ready");toggle.hidden=false; resize();sync();
-    }catch(_){ surface.hidden=true;toggle.hidden=true; }
+      ready=true; root.classList.remove("cinematic-lite","cinematic-lite-active"); root.classList.add("cinematic-ready");toggle.hidden=false; resize();sync();
+    }catch(_){ initializeFallback(); }
   }
   surface.addEventListener("webglcontextlost",event=>{
-    event.preventDefault();lost=true;ready=false;root.classList.remove("cinematic-ready");toggle.hidden=true;sync();
+    event.preventDefault();lost=true;ready=false;initializeFallback();
   });
   surface.addEventListener("webglcontextrestored",()=>{lost=false;initialize();});
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(original);
