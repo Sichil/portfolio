@@ -89,7 +89,7 @@ void main(){
   }
   function updateButton(){
     toggle.setAttribute("aria-pressed",String(enabled&&!motion.matches));
-    toggle.title=enabled?"关闭电影画面动效":"开启电影画面动效";
+    toggle.title=(window.portfolioI18n?.t||((value)=>value))(enabled?"关闭电影画面动效":"开启电影画面动效");
     root.classList.toggle("cinematic-paused",!enabled||motion.matches);
     root.classList.toggle("cinematic-lite-active",root.classList.contains("cinematic-lite")&&enabled&&!motion.matches&&visible&&!document.hidden&&!document.querySelector("dialog[open]"));
   }
@@ -179,6 +179,7 @@ void main(){
   document.addEventListener("visibilitychange",sync);
   new MutationObserver(sync).observe(document.body,{subtree:true,attributeFilter:["open"]});
   motion.addEventListener("change",()=>{if(!motion.matches)initialize();sync();});
+  document.addEventListener("portfolio:languagechange",updateButton);
   coarse.addEventListener("change",()=>{resize();sync();});
   toggle.addEventListener("click",()=>{enabled=!enabled;try{localStorage.setItem("sichil-cinematic-motion",enabled?"on":"off");}catch(_){}sync();});
   hero.addEventListener("pointermove",event=>{

@@ -15,11 +15,12 @@
   <meta property="og:image:alt" content="系着红围巾的旅人在雪峰上遥望月亮">
   <link rel="canonical" href="https://sichil.github.io/portfolio/">
   <link rel="icon" href="./assets/star.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20270101-4">
+  <link rel="stylesheet" href="./styles.css?v=20270101-5">
   <link rel="stylesheet" href="./cinematic.css?v=20270101-3">
-  <script src="./ice.js" defer></script>
-  <script src="./script.js?v=20270101-4" defer></script>
-  <script src="./cinematic.js?v=20270101-3" defer></script>
+  <script src="./locale.js?v=20270101-5" defer></script>
+  <script src="./ice.js?v=20270101-5" defer></script>
+  <script src="./script.js?v=20270101-5" defer></script>
+  <script src="./cinematic.js?v=20270101-5" defer></script>
 </head>
 <body>
   <a class="skip" href="#works">跳到作品</a>
@@ -51,6 +52,7 @@
       <button id="contact-open" aria-haspopup="dialog" aria-controls="contact">联系我</button>
     </nav>
     <div class="controls">
+      <button id="language-toggle" class="language-toggle" data-language-toggle type="button" hidden>EN</button>
       <button id="snow" class="round" aria-label="飘雪" aria-pressed="false" title="飘雪">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <g id="branch"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/></g>
@@ -239,6 +241,7 @@
       </button>
       <progress value="0" max="100" aria-label="破冰进度"></progress>
     </div>
+    <button id="ice-language" class="language-toggle" data-language-toggle type="button" hidden>EN</button>
     <button id="ice-skip" type="button">跳过
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg>
     </button>

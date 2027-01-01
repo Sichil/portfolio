@@ -61,6 +61,8 @@ const projects = [
 ];
 
 const $ = selector => document.querySelector(selector);
+const locale = window.portfolioI18n || {t:value=>value,bind:()=>{},en:false};
+const tr = locale.t;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 $("#year").textContent = new Date().getFullYear();
@@ -82,23 +84,32 @@ const reveal = new IntersectionObserver(entries => {
 });
 
 const atlas = $("#atlas");
+function updateCardLanguage(card,item){
+  const label=tr(item.name);
+  card.querySelector("img").alt=tr(item.alt);
+  card.querySelector("h3").textContent=label;
+  card.querySelector(".details p").textContent=tr(item.summary||"");
+  card.querySelector(".preview").setAttribute("aria-label",tr("预览")+(locale.en?" ":"")+label);
+  card.querySelector(".details a").setAttribute("aria-label",tr("访问")+(locale.en?" ":"")+label+tr("（新窗口）"));
+}
 for (const [index, item] of projects.entries()) {
   const card = $("#project").content.firstElementChild.cloneNode(true);
   const image = card.querySelector("img");
   const link = card.querySelector("a");
   guardImage(image);
-  image.alt = item.alt;
+  image.alt = tr(item.alt);
   image.src = item.cover;
   card.style.setProperty("--glow", item.glow);
-  card.querySelector("h3").textContent = item.name;
-  card.querySelector(".details p").textContent = item.summary || "";
+
   const preview = card.querySelector(".preview");
   preview.hidden = !atlas.showModal;
-  preview.setAttribute("aria-label", "预览" + item.name);
+
   preview.addEventListener("click", () => openAtlas(index));
   link.href = item.url;
-  link.setAttribute("aria-label", "访问" + item.name + "（新窗口）");
   $(".projects").append(card);
+  locale.bind(card);
+  updateCardLanguage(card,item);
+  document.addEventListener("portfolio:languagechange",()=>updateCardLanguage(card,item));
 
   // 仅在有精确指针时启用轻微倾斜，避免干扰触摸滚动。
   function resetCard() {
@@ -203,11 +214,16 @@ for (const [index, item] of projects.entries()) {
 
   $("#reel-prev").addEventListener("click", () => go((slide?.to ?? Math.round(position)) - 1));
   $("#reel-next").addEventListener("click", () => go((slide?.to ?? Math.round(position)) + 1));
+  function updateReelLabel(){
+    toggle.title=tr(paused?"继续自动滚动":"暂停自动滚动");
+    toggle.setAttribute("aria-label",toggle.title);
+  }
+  updateReelLabel();
+  document.addEventListener("portfolio:languagechange",updateReelLabel);
   toggle.addEventListener("click", () => {
     paused = !paused;
     toggle.classList.toggle("paused", paused);
-    toggle.title = paused ? "继续自动滚动" : "暂停自动滚动";
-    toggle.setAttribute("aria-label", toggle.title);
+    updateReelLabel();
     sync();
   });
   reel.addEventListener("pointerenter", event => {
@@ -290,8 +306,13 @@ const stars = projects.map((item, i) => {
   button.style.left = x + "%";
   button.style.top = y + "%";
   button.style.setProperty("--starlight", item.glow || "#a6e2ff");
-  button.setAttribute("aria-label", item.name);
-  button.append($("#works .heading svg").cloneNode(true), item.star || item.name);
+  button.setAttribute("aria-label", tr(item.name));
+  button.append($("#works .heading svg").cloneNode(true),tr(item.star||item.name));
+  document.addEventListener("portfolio:languagechange",()=>{
+    button.setAttribute("aria-label",tr(item.name));
+    const label=[...button.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);
+    if(label)label.nodeValue=tr(item.star||item.name);
+  });
   button.addEventListener("click", () => showProject(i));
   map.append(button);
   return button;
@@ -314,6 +335,15 @@ function traceStars(from, to) {
   guide.animate(path, { duration: 250 + path.length * 55, easing: "ease-in-out" });
 }
 
+function updateAtlasLanguage(item){
+  $(".chapter").textContent=tr(item.category||"精选作品");
+  $(".story h3").textContent=tr(item.name);
+  $(".story p").textContent=tr(item.story||item.summary||"");
+  $(".story a span").textContent=tr(item.action||"访问作品");
+  const snapshot=$(".snapshot img");
+  if(snapshot)snapshot.alt=tr(snapshot.dataset.altSource||item.scene||item.alt);
+}
+document.addEventListener("portfolio:languagechange",()=>updateAtlasLanguage(projects[current]));
 function showProject(index) {
   const next = (index + projects.length) % projects.length;
   if (atlas.open && current === next) return;
@@ -322,11 +352,8 @@ function showProject(index) {
   const item = projects[current];
   stars.forEach((button, i) => button.setAttribute("aria-pressed", String(i === current)));
   atlas.style.setProperty("--tint", item.glow || "#a6e2ff");
-  $(".chapter").textContent = item.category || "精选作品";
-  $(".story h3").textContent = item.name;
-  $(".story p").textContent = item.story || item.summary || "";
+  updateAtlasLanguage(item);
   $(".story a").href = item.url;
-  $(".story a span").textContent = item.action || "访问作品";
   $(".switcher span").textContent = [current + 1, projects.length]
     .map(n => String(n).padStart(2, "0")).join("  /  ");
 
@@ -336,14 +363,16 @@ function showProject(index) {
   const image = new Image();
   image.width = 1200;
   image.height = 750;
-  image.alt = item.scene || item.alt;
+  image.dataset.altSource=item.scene||item.alt;
+  image.alt=tr(image.dataset.altSource);
   image.draggable = false;
   image.onload = () => {
-    if (projects[current] === item && atlas.open) frame.replaceChildren(image);
+    if (projects[current] === item && atlas.open) { image.alt=tr(image.dataset.altSource); frame.replaceChildren(image); }
   };
   image.onerror = () => {
     image.onerror = null;
-    image.alt = item.alt;
+    image.dataset.altSource=item.alt;
+    image.alt=tr(item.alt);
     image.src = item.cover;
   };
   image.src = item.preview || item.cover;
@@ -402,9 +431,9 @@ const contactStatus = $("#contact-status");
 contact.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(button.dataset.copy);
-    contactStatus.textContent = "已复制：" + button.dataset.copy;
+    contactStatus.textContent = tr("已复制：") + button.dataset.copy;
   } catch (_) {
-    contactStatus.textContent = "自动复制不可用，请选中联系方式后手动复制。";
+    contactStatus.textContent = tr("自动复制不可用，请选中联系方式后手动复制。");
   }
 }));
 contact.addEventListener("close", () => { contactStatus.textContent = ""; });
@@ -465,7 +494,7 @@ function syncSnow() {
   const enabled = snowWanted && !reduced.matches;
   snow.disabled = reduced.matches;
   snow.setAttribute("aria-pressed", String(enabled));
-  snow.title = reduced.matches ? "已跟随系统减少动态效果" : enabled ? "关闭飘雪" : "开启飘雪";
+  snow.title = tr(reduced.matches ? "已跟随系统减少动态效果" : enabled ? "关闭飘雪" : "开启飘雪");
   ctx.clearRect(0, 0, width, height);
   if (enabled && inView && !document.hidden && !$("dialog[open]")) {
     lastTime = performance.now() - 33;
@@ -484,6 +513,7 @@ snow.addEventListener("click", () => {
   syncSnow();
 });
 reduced.addEventListener("change", syncSnow);
+document.addEventListener("portfolio:languagechange",syncSnow);
 document.addEventListener("visibilitychange", syncSnow);
 const dialogChanges = new MutationObserver(syncSnow);
 document.querySelectorAll("dialog").forEach(node => {
@@ -494,6 +524,9 @@ document.querySelectorAll("dialog").forEach(node => {
 const music = $("#music");
 const melody = [74, 81, 78, 76, 69, 73, 76, 81, 78, 74, 71, 69, 66, 69, 73, 76];
 let audio, timer, beat = 0;
+function updateMusicLabel(){music.title=tr(music.disabled?"当前浏览器无法播放音乐":audio?"关闭音乐":"播放音乐");}
+updateMusicLabel();
+document.addEventListener("portfolio:languagechange",updateMusicLabel);
 function playNote() {
   const t = audio.currentTime;
   const frequency = 440 * 2 ** ((melody[beat] - 69) / 12);
@@ -516,7 +549,7 @@ function stopMusic() {
   audio?.close();
   audio = null;
   music.setAttribute("aria-pressed", "false");
-  music.title = "播放音乐";
+  updateMusicLabel();
 }
 music.addEventListener("click", async () => {
   if (audio) return stopMusic();
@@ -527,11 +560,11 @@ music.addEventListener("click", async () => {
     playNote();
     timer = setInterval(playNote, 1350);
     music.setAttribute("aria-pressed", "true");
-    music.title = "关闭音乐";
+    updateMusicLabel();
   } catch {
     stopMusic();
     music.disabled = true;
-    music.title = "当前浏览器无法播放音乐";
+    updateMusicLabel();
   }
 });
 window.addEventListener("pagehide", stopMusic);

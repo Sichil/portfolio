@@ -423,7 +423,7 @@ function playIceIntro() {
   }, { passive: true, signal });
   gate.addEventListener("keydown", event => {
     if (["ArrowDown", "PageDown", " "].includes(event.key)) {
-      if (event.target === skip && event.key === " ") return;
+      if ((event.target === skip || event.target.closest?.("[data-language-toggle]")) && event.key === " ") return;
       event.preventDefault();
       push(4);
     }
