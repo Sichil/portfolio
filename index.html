@@ -16,8 +16,10 @@
   <link rel="canonical" href="https://sichil.github.io/portfolio/">
   <link rel="icon" href="./assets/star.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./cinematic.css">
   <script src="./ice.js" defer></script>
   <script src="./script.js" defer></script>
+  <script src="./cinematic.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#works">跳到作品</a>
@@ -64,6 +66,8 @@
     <section class="hero" id="home" aria-labelledby="name">
       <img class="landscape" src="./assets/night.webp" alt="雪峰之上，红围巾随风飘起，旅人遥望满月和山谷里的灯火" fetchpriority="high">
       <canvas aria-hidden="true"></canvas>
+      <canvas class="cinematic-landscape" aria-hidden="true" hidden></canvas>
+      <button id="cinematic-toggle" aria-label="电影画面动效" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="3"/></svg><span>动态画面</span></button>
       <button id="moon" aria-label="打开作品星图" aria-haspopup="dialog" hidden>
         <svg aria-hidden="true"><use href="#spark"/></svg>
         <span>作品星图</span>
